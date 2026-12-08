@@ -33,6 +33,9 @@ const ICONS = {
   out: '<path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4M18 12H9"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  check: '<circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/>',
+  cross: '<circle cx="12" cy="12" r="8.5"/><path d="m9 9 6 6M15 9l-6 6"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
 };
 const icon = (n) => raw(`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`);
 
@@ -45,7 +48,8 @@ const tx = (o, field) => {
 const sname = (s) => (lang === 'zh' && s?.name_en ? s.name_en : s?.name_ko ?? '');
 const sname2 = (s) => (lang === 'zh' ? (s.name_en ? s.name_ko : '') : s.name_en || '');
 const who = (email) => { const m = db.members.find((x) => x.email === email); return m?.name || (email || '').split('@')[0]; };
-const seal = (stage, inner) => html`<span class="seal seal-${SEALS[stage]}" title="${t('stage.' + stage)}">${inner}</span>`;
+const seal = (stage, inner, extra = '') => html`<span class="seal seal-${SEALS[stage]} ${extra}" title="${t('stage.' + stage)}">${inner}</span>`;
+const daysSince = (ts) => Math.max(0, Math.floor((Date.now() - new Date(ts).getTime()) / 864e5));
 const stageMark = (stage) => (SEALS[stage] ? seal(stage, t('seal.' + stage)) : stage === 'fail' ? html`<s class="fail">${t('stage.fail')}</s>` : html`<span class="stage">${t('stage.' + stage)}</span>`);
 const price = (n, cur, term) => (n == null ? t('none') : html`<b class="num">${fmtNum(n)}</b> <span class="meta">${cur}${t('perTon')}${term ? ' · ' + term : ''}</span>`);
 const specRows = (mat) => db.info.filter((r) => r.section === mat);
@@ -98,7 +102,7 @@ async function write(op) {
 }
 async function refresh(msg = t('saved')) {
   try { await loadAll(); } catch (e) { return toast(t('loadError', e.message), true); }
-  ui.editing = null; route(false); if (msg) toast(msg);
+  ui.editing = null; route(false); ui.stamp = null; if (msg) toast(msg);
 }
 
 // ── shell ──
@@ -137,12 +141,12 @@ function dashboardView() {
     })}</tr>`)}</tbody></table></div></section>
   <section class="sealed"><h2>${t('dash.sealed')} <span class="sub">${t('dash.sealedSub')}</span></h2>
     ${sealed.length ? html`<ul class="seal-list">${sealed.map((o) => html`<li><a href="#/s/${o.supplier_id}">
-      <span class="seal-big seal-${SEALS[o.stage]}" aria-hidden="true">${t('seal.' + o.stage)}</span>
+      <span class="seal big seal-${SEALS[o.stage]}" aria-hidden="true">${t('seal.' + o.stage)}</span>
       <span><b>${sname(db.byId[o.supplier_id])}</b><span class="meta">${t('mat.' + o.material)} · ${t('stage.' + o.stage)}${o.sample_received ? ' · ' + fmtDate(o.sample_received) : ''}</span>
       ${testScore(o) ? html`<span class="meta">${t('test.title')} ${testScore(o)} ${t('test.ok')}</span>` : ''}</span></a></li>`)}</ul>` : empty(t('dash.sealedEmpty'))}
   </section>
   <section class="ptasks"><h2>${t('dash.tasks')} <span class="sub">${t('dash.waitingBuyer', waitingBuyer)}</span></h2>
-    ${open.length ? html`<ol class="task-mini">${open.slice(0, 7).map((x) => html`<li><span class="prio p${x.priority}">${t('prio.' + x.priority)}</span><span class="tt">${tx(x, 'title')}</span><span class="tag ${x.assignee}">${t('role.' + x.assignee)}</span></li>`)}</ol>` : empty(t('tasks.empty'))}
+    ${open.length ? html`<ol class="task-mini">${open.slice(0, 7).map((x) => html`<li><span class="prio p${x.priority}">${t('prio.' + x.priority)}</span><span class="tt">${tx(x, 'title')}<span class="meta block">${t('tstatus.' + x.status)} · ${t('tasks.age', daysSince(x.created_at))}</span></span><span class="tag ${x.assignee}">${t('role.' + x.assignee)}</span></li>`)}</ol>` : empty(t('tasks.empty'))}
     <a class="more" href="#/tasks">${t('dash.allTasks')}</a></section>
   <section class="activity"><h2>${t('dash.activity')}</h2>${timeline(db.notes.slice(0, 8), true)}</section>
   </div>`;
@@ -160,7 +164,7 @@ function timeline(notes, withSubject = false) {
     <time datetime="${n.created_at}">${fmtDate(n.created_at)}</time>
     <div>${withSubject && n.supplier_id && db.byId[n.supplier_id] ? html`<a href="#/s/${n.supplier_id}"><b>${sname(db.byId[n.supplier_id])}</b></a> ` : ''}${noteText(n)}
     <span class="meta">${who(n.author)}</span>
-    ${n.kind === 'note' && (can('is_admin') || n.author === me) ? html`<button type="button" class="x" data-act="del" data-kind="notes" data-id="${n.id}" aria-label="${t('delete')}">×</button>` : ''}</div></li>`)}</ol>`;
+    ${n.kind === 'note' && (can('is_admin') || n.author === me) ? html`<button type="button" class="x" data-act="del" data-kind="notes" data-id="${n.id}" aria-label="${t('delete')}">${icon('close')}</button>` : ''}</div></li>`)}</ol>`;
 }
 function noteForm(target, id) {
   if (!can('can_notes')) return '';
@@ -179,7 +183,7 @@ function materialsView(mat) {
   <nav class="tabs" aria-label="${t('materials.title')}">${MATERIALS.map((m) => html`<a href="#/materials/${m}"${raw(m === mat ? ' class="on" aria-current="page"' : '')}>${t('mat.' + m)}</a>`)}</nav>
   <div class="two">
   <section><h2>${t('materials.lines')} <span class="sub">${lines.length}</span></h2>
-    ${lines.length ? html`<table class="rtable"><thead><tr><th>${t('col.supplier')}</th><th>${t('col.stage')}</th><th>${t('col.price')}</th>${showCost ? html`<th>${t('col.cost')}</th>` : ''}<th>${t('col.monthly')}</th><th>${t('col.sample')}</th><th>${t('col.test')}</th></tr></thead>
+    ${lines.length ? html`<div class="scroll"><table class="rtable"><thead><tr><th>${t('col.supplier')}</th><th>${t('col.stage')}</th><th>${t('col.price')}</th>${showCost ? html`<th>${t('col.cost')}</th>` : ''}<th>${t('col.monthly')}</th><th>${t('col.sample')}</th><th>${t('col.test')}</th></tr></thead>
     <tbody>${lines.map((o) => { const s = db.byId[o.supplier_id], c = db.costs[o.id]; return html`<tr>
       <td data-label="${t('col.supplier')}"><a href="#/s/${o.supplier_id}"><b>${sname(s)}</b></a><span class="meta block">${tx(s, 'region')}</span></td>
       <td data-label="${t('col.stage')}">${stageMark(o.stage)}</td>
@@ -187,7 +191,7 @@ function materialsView(mat) {
       ${showCost ? html`<td data-label="${t('col.cost')}">${c ? price(c.cost, c.currency, c.incoterm) : t('none')}</td>` : ''}
       <td data-label="${t('col.monthly')}" class="num">${o.monthly_t != null ? fmtNum(o.monthly_t) + ' t' : t('none')}</td>
       <td data-label="${t('col.sample')}">${fmtDate(o.sample_received) || t('none')}</td>
-      <td data-label="${t('col.test')}">${testScore(o) || t('none')}</td></tr>`; })}</tbody></table>` : empty(t('materials.empty'))}
+      <td data-label="${t('col.test')}">${testScore(o) || t('none')}</td></tr>`; })}</tbody></table></div>` : empty(t('materials.empty'))}
   </section>
   <aside>
     <section><h2>${t('materials.spec')}</h2><table class="spec">${specRows(mat).map((r) => html`<tr><th scope="row">${tx(r, 'label')}</th><td>${tx(r, 'value')}</td></tr>`)}</table></section>
@@ -252,7 +256,7 @@ function contactBlock(s) {
   return html`<section class="contact"><div class="sechead"><h2>${icon('lock')}${t('supplier.contact')} <span class="sub">${t('supplier.protected')}</span></h2>
     ${can('can_edit') ? btn('edit', t('edit'), 'edit', `data-kind="contact" data-id="${s.id}"`) : ''}</div>
   ${c ? html`${row('phone', t('f.phone'), c.phone && (telOf(c.phone) ? html`<a href="tel:${telOf(c.phone)}">${c.phone}</a>` : c.phone))}
-    ${row('phone', 'Fax', c.fax)}
+    ${row('phone', t('f.fax'), c.fax)}
     ${row('mail', t('f.email'), c.email && (mailOf(c.email) ? html`<a href="mailto:${mailOf(c.email)}">${c.email}</a>` : c.email))}
     ${row('globe', t('f.website'), c.website && link(c.website))}
     ${row('form', t('f.inquiry_url'), c.inquiry_url && link(c.inquiry_url))}
@@ -277,12 +281,12 @@ function offerBlock(o) {
   ].filter(Boolean);
   return html`<article class="offer">
   <div class="sechead"><h3>${t('mat.' + o.material)}</h3>${can('can_edit') ? btn('edit', t('edit'), 'edit', `data-kind="offer" data-id="${o.id}"`) : ''}</div>
-  <ol class="track${o.stage === 'fail' ? ' failed' : ''}" aria-label="${t('col.stage')}: ${t('stage.' + o.stage)}">${STAGES.map((s, i) => html`<li class="${i < idx ? 'done' : i === idx ? 'now' : ''}"${raw(i === idx ? ' aria-current="step"' : '')}>${i <= idx && SEALS[s] ? seal(s, t('seal.' + s)) : html`<span>${t('stage.' + s)}</span>`}</li>`)}</ol>
+  <ol class="track${o.stage === 'fail' ? ' failed' : ''}" aria-label="${t('col.stage')}: ${t('stage.' + o.stage)}">${STAGES.map((s, i) => html`<li class="${i < idx ? 'done' : i === idx ? 'now' : ''}"${raw(i === idx ? ' aria-current="step"' : '')}>${i <= idx && SEALS[s] ? seal(s, t('seal.' + s), ui.stamp === o.id && i === idx ? 'stamp-in' : '') : html`<span>${t('stage.' + s)}</span>`}</li>`)}</ol>
   ${o.stage === 'fail' ? html`<p>${stageMark('fail')}</p>` : ''}
   ${facts.length ? html`<dl class="facts-grid">${facts}</dl>` : ''}
   ${pick(o, 'note', lang) ? html`<p class="summary">${tx(o, 'note')}</p>` : ''}
   ${judged.length ? html`<table class="test"><caption>${t('test.title')}</caption><thead><tr><th>${t('col.item')}</th><th>${t('test.spec')}</th><th>${t('test.value')}</th><th></th></tr></thead><tbody>
-    ${judged.map((r) => { const ok = inSpec(o.test[r.key], r.lo, r.hi); return html`<tr class="${ok ? '' : 'ng'}"><th scope="row">${tx(r, 'label')}</th><td>${tx(r, 'value')}</td><td class="num">${o.test[r.key]}</td><td>${ok ? html`<span class="ok">● ${t('test.ok')}</span>` : html`<span class="bad">○ ${t('test.ng')}</span>`}</td></tr>`; })}
+    ${judged.map((r) => { const ok = inSpec(o.test[r.key], r.lo, r.hi); return html`<tr class="${ok ? '' : 'ng'}"><th scope="row">${tx(r, 'label')}</th><td>${tx(r, 'value')}</td><td class="num">${o.test[r.key]}</td><td>${ok ? html`<span class="ok">${icon('check')}${t('test.ok')}</span>` : html`<span class="bad">${icon('cross')}${t('test.ng')}</span>`}</td></tr>`; })}
   </tbody></table>` : ''}
   </article>`;
 }
@@ -314,7 +318,7 @@ function supplierForm(s) {
 }
 function contactForm(sid, c) {
   return formShell('contact', sid, t('supplier.contact'), html`
-    ${fld(t('f.phone'), F.text('phone', c.phone, 'inputmode="tel"'))}${fld('Fax', F.text('fax', c.fax))}
+    ${fld(t('f.phone'), F.text('phone', c.phone, 'inputmode="tel"'))}${fld(t('f.fax'), F.text('fax', c.fax))}
     ${fld(t('f.email'), F.text('email', c.email, 'inputmode="email"'))}${fld(t('f.person'), F.text('person', c.person))}
     ${fld(t('f.website'), F.text('website', c.website, 'inputmode="url"'))}${fld(t('f.inquiry_url'), F.text('inquiry_url', c.inquiry_url, 'inputmode="url"'))}
     ${fld(t('f.address'), F.text('address', c.address), true)}${fld(t('f.method'), F.area('method', c.method), true)}
@@ -379,7 +383,7 @@ function taskItem(x, today) {
   <p class="meta tmeta"><span class="tag ${x.assignee}">${t('role.' + x.assignee)}</span>
     ${x.due ? html`<span class="${late ? 'late' : ''}">${t('f.due')} ${fmtDate(x.due)}${late ? ' · ' + t('tasks.overdue') : ''}</span>` : ''}
     ${x.supplier_id && db.byId[x.supplier_id] ? html`<a href="#/s/${x.supplier_id}">${sname(db.byId[x.supplier_id])}</a>` : ''}
-    <span>${t('tasks.by', who(x.created_by))}</span>
+    <span>${t('tasks.by', who(x.created_by))} · ${t('tasks.age', daysSince(x.created_at))}</span>
     ${can('can_tasks') ? html`<button type="button" class="linkish" data-act="edit" data-kind="task" data-id="${x.id}">${t('edit')}</button>` : ''}</p>
   <details${raw(notes.some((n) => n.kind === 'note') ? ' open' : '')}><summary>${t('supplier.notes')} ${notes.length}</summary>${noteForm('task', x.id)}${timeline(notes)}</details>
   </article>`;
@@ -406,7 +410,7 @@ function membersView() {
 function loginView() {
   const signup = ui.authMode === 'signup';
   return html`<div class="auth"><form class="card" data-form="${signup ? 'signup' : 'login'}">
-    <div class="auth-head"><span class="seal seal-square big" aria-hidden="true">封样</span><div><b>SUPPLY'D</b><span class="meta">재생 플라스틱 소싱 · 再生塑料采购</span></div></div>
+    <div class="auth-head"><b>SUPPLY'D</b><span class="meta">재생 플라스틱 소싱 · 再生塑料采购</span></div>
     <h1>${signup ? t('signup.submit') : t('login.title')}</h1><p class="meta">${t('login.lead')}</p>
     ${fld(t('login.email'), html`<input name="email" type="email" required autocomplete="email" inputmode="email">`)}
     ${fld(t('login.password'), html`<input name="password" type="password" required minlength="8" autocomplete="${signup ? 'new-password' : 'current-password'}" aria-describedby="pwh"><small id="pwh" class="meta">${t('login.pwHint')}</small>`)}
@@ -547,6 +551,8 @@ async function handleForm(kind, ds, fd, form) {
       if (error) return toast(t('error', error.message), true);
       offerId = data.id;
     } else if (!await write(sb.from('offers').update(row).eq('id', offerId))) return;
+    const before = db.offers.find((x) => x.id === offerId)?.stage;
+    if (SEALS[row.stage] && row.stage !== before) ui.stamp = offerId; // play the stamp once on the next render
     if (can('can_costs')) {
       const c = toRow(all.filter(([k]) => costKeys.includes(k)), ['cost']);
       if (c.cost != null || db.costs[offerId]) {
