@@ -386,7 +386,7 @@
       "refersTo": "button-ghost",
       "description": "Outlined ink action for row-level edits.",
       "html": "<button class=\"ds-btn-ghost\">수정 · 编辑</button>",
-      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; font-size: 14px; border: 1.5px solid var(--ink, #1A1A1A); border-radius: 4px; background: transparent; color: var(--ink, #1A1A1A); font-weight: 700; cursor: pointer; transition: background-color .15s ease-out; } .ds-btn-ghost:hover { background: var(--paper-2, #F4F1EA); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--ink, #1A1A1A); outline-offset: 2px; }"
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; font-size: 14px; border: 1.5px solid var(--ink, #1A1A1A); border-radius: 4px; background: transparent; color: var(--ink, #1A1A1A); font-weight: 700; cursor: pointer; transition: background-color .15s ease-out; } .ds-btn-ghost:hover { background: var(--paper-2, #F4F1EA); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--ink, #1A1A1A); outline-offset: 2px; }"
     },
     {
       "name": "Text Field",
