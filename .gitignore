@@ -1,0 +1,8 @@
+# Working material that may contain business data — never publish
+.impeccable/mocks/
+.impeccable/review/
+.impeccable/questions/
+.impeccable/config.local.json
+node_modules/
+*.local.*
+.impeccable/hook.cache.json
