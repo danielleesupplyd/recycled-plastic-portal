@@ -98,7 +98,7 @@ h3 { font-size: 16px; }
 .btn:disabled { opacity: .5; cursor: progress; }
 .btn.ghost { background: transparent; color: var(--ink); }
 .btn.ghost:hover { background: var(--paper-2); }
-.btn.small { min-height: 36px; padding: 0 12px; font-size: 14px; }
+.btn.small { min-height: 44px; padding: 0 12px; font-size: 14px; }
 .btn.danger { background: transparent; color: var(--seal); border-color: var(--seal); }
 .btn.wide { width: 100%; }
 .linkish { background: none; border: 0; padding: 6px 0; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 3px; }
@@ -253,7 +253,7 @@ table { border-collapse: collapse; width: 100%; }
 .tstatus { width: auto; min-width: 110px; flex: none; }
 .tmeta { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
 .late { color: var(--seal); font-weight: 700; }
-.task details summary { cursor: pointer; font-size: 14px; color: var(--meta); min-height: 36px; display: flex; align-items: center; }
+.task details summary { cursor: pointer; font-size: 14px; color: var(--meta); min-height: 44px; display: flex; align-items: center; }
 .task details[open] summary { margin-bottom: 8px; }
 
 /* ── members ── */
