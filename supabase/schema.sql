@@ -12,6 +12,7 @@ create table public.members (
   can_edit boolean not null default false,     -- edit suppliers, offers, specs
   can_tasks boolean not null default true,     -- create and update tasks
   can_notes boolean not null default true,     -- write notes
+  last_seen_at timestamptz,                    -- set by touch() in notify.sql
   created_at timestamptz not null default now()
 );
 

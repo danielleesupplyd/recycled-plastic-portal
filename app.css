@@ -262,6 +262,7 @@ table { border-collapse: collapse; width: 100%; }
 .perms thead th { border-top: 0; font-size: 13px; font-weight: 700; vertical-align: bottom; min-width: 96px; }
 .perms thead th .meta { display: block; font-weight: 400; font-size: 12px; margin-top: 2px; }
 .perms th[scope=row] { text-align: left; min-width: 200px; }
+.perms td.seen { white-space: nowrap; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .perms select { min-width: 110px; }
 
 /* ── auth ── */

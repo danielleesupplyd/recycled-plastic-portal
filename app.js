@@ -398,20 +398,24 @@ function membersView() {
     <div class="actions"><button class="btn">${icon('plus')}${t('members.add')}</button></div></form>
   <p class="hint">${t('members.preset')}</p>
   <div class="scroll"><table class="perms"><thead><tr><th scope="col">${t('members.name')}</th><th scope="col">${t('members.role')}</th>
-    ${PERMS.map((k) => html`<th scope="col"><span>${t('perm.' + k)}</span><span class="meta">${t('perm.' + k + '.d')}</span></th>`)}<th></th></tr></thead>
+    ${PERMS.map((k) => html`<th scope="col"><span>${t('perm.' + k)}</span><span class="meta">${t('perm.' + k + '.d')}</span></th>`)}<th scope="col">${t('members.lastSeen')}</th><th></th></tr></thead>
   <tbody>${db.members.map((m) => { const self = m.email === me; return html`<tr>
     <th scope="row"><b>${m.name || m.email.split('@')[0]}</b>${self ? html` <span class="tag">${t('members.self')}</span>` : ''}<span class="meta block">${m.email}</span></th>
     <td><select data-act="mrole" data-id="${m.email}" aria-label="${t('members.role')}">${['agency', 'buyer'].map((r) => html`<option value="${r}"${raw(m.role === r ? ' selected' : '')}>${t('role.' + r)}</option>`)}</select></td>
     ${PERMS.map((k) => html`<td><input type="checkbox" data-act="mperm" data-id="${m.email}" data-kind="${k}" aria-label="${m.email} · ${t('perm.' + k)}"${raw(m[k] ? ' checked' : '')}${raw(self && k === 'is_admin' ? ' disabled title="' + t('members.lastAdmin') + '"' : '')}></td>`)}
+    <td class="seen">${m.last_seen_at ? html`<time datetime="${m.last_seen_at}">${seenAt(m.last_seen_at)}</time>` : html`<span class="meta">${t('members.never')}</span>`}</td>
     <td>${self ? '' : html`<button type="button" class="linkish danger" data-act="del" data-kind="members" data-id="${m.email}">${t('delete')}</button>`}</td></tr>`; })}</tbody></table></div>
   </div>`;
 }
+
+// Viewer's local time, e.g. "12. 08. 17:42" / "12/08 17:42"
+const seenAt = (ts) => new Date(ts).toLocaleString(lang === 'zh' ? 'zh-CN' : 'ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
 
 function loginView() {
   const signup = ui.authMode === 'signup';
   return html`<div class="auth"><form class="card" data-form="${signup ? 'signup' : 'login'}">
     <div class="auth-head"><b>SUPPLY'D</b><span class="meta">재생 플라스틱 소싱 · 再生塑料采购</span></div>
-    <h1>${signup ? t('signup.submit') : t('login.title')}</h1><p class="meta">${t('login.lead')}</p>
+    <h1>${signup ? t('signup.submit') : t('login.title')}</h1><p class="meta">${t('login.lead')}<br>${t('login.notice')}</p>
     ${fld(t('login.email'), html`<input name="email" type="email" required autocomplete="email" inputmode="email">`)}
     ${fld(t('login.password'), html`<input name="password" type="password" required minlength="8" autocomplete="${signup ? 'new-password' : 'current-password'}" aria-describedby="pwh"><small id="pwh" class="meta">${t('login.pwHint')}</small>`)}
     ${ui.authMsg ? html`<p class="msg" role="alert">${ui.authMsg}</p>` : ''}
@@ -451,6 +455,7 @@ async function onSession(session) {
   if (error) return show(() => notice(t('loadError', error.message), ''));
   if (!data) return show(() => notice(t('notmember.title'), t('notmember.body', me)));
   P = data;
+  sb.rpc('touch').then(() => {}, () => {}); // record the visit (alerts the owner once a day); never blocks loading
   try { await loadAll(); } catch (e) { return show(() => notice(t('loadError', e.message), '')); }
   route();
 }
